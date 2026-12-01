@@ -18,7 +18,7 @@ const Line = struct {
     operand: u8,
 };
 
-fn execute(Ain: u64, Bin: u64, Cin: u64, program: []Line, output: *std.ArrayList(u8)) !void {
+fn execute(alloc: Allocator, Ain: u64, Bin: u64, Cin: u64, program: []Line, output: *std.ArrayList(u8)) !void {
     var IP: u64 = 0;
     var A = Ain;
     var B = Bin;
@@ -28,13 +28,12 @@ fn execute(Ain: u64, Bin: u64, Cin: u64, program: []Line, output: *std.ArrayList
 
         const instr = line.instr;
         const literal = line.operand;
-        const combo: u64 = switch(line.operand) {
+        const combo: u64 = switch (line.operand) {
             4 => A,
             5 => B,
             6 => C,
-            else => @as(u64,@intCast(line.operand)), //only 0-3 expected
+            else => @as(u64, @intCast(line.operand)), //only 0-3 expected
         };
-
 
         var inc: u64 = 1;
         switch (instr) {
@@ -48,7 +47,7 @@ fn execute(Ain: u64, Bin: u64, Cin: u64, program: []Line, output: *std.ArrayList
                 }
             },
             Instruction.bxc => B = B ^ C,
-            Instruction.out => try output.append(@intCast(combo%8)),
+            Instruction.out => try output.append(alloc, @intCast(combo % 8)),
             Instruction.bdv => B = A / std.math.pow(u64, 2, combo),
             Instruction.cdv => C = A / std.math.pow(u64, 2, combo),
         }
@@ -61,40 +60,39 @@ pub fn task1(alloc: Allocator, input: *std.ArrayList([]const u8)) aoc.TaskErrors
     const B: u64 = try std.fmt.parseInt(u64, input.items[1][12..], 10);
     const C: u64 = try std.fmt.parseInt(u64, input.items[2][12..], 10);
 
-    const program_length = (input.items[4].len-8)/4;
+    const program_length = (input.items[4].len - 8) / 4;
     var program = try alloc.alloc(Line, program_length);
     defer alloc.free(program);
 
     const offset = 9;
     var index: u64 = 0;
     while (index < program_length) {
-        const instruction_number = input.items[4][offset+4*index] - 48;
-        const operand: u8 = input.items[4][offset+4*index+2] - 48;
+        const instruction_number = input.items[4][offset + 4 * index] - 48;
+        const operand: u8 = input.items[4][offset + 4 * index + 2] - 48;
 
-        program[index].instr = @enumFromInt(instruction_number);
+        program[index].instr = @fromBackingInt(@intCast(instruction_number));
         program[index].operand = operand;
 
         index += 1;
     }
 
-    var output = std.ArrayList(u8).init(alloc);
-    defer output.deinit();
+    var output = try std.ArrayList(u8).initCapacity(alloc, program_length);
+    defer output.deinit(alloc);
 
-    try execute(A, B, C, program, &output);
+    try execute(alloc, A, B, C, program, &output);
 
     if (output.items.len == 0) return 0;
 
     std.debug.print("P1 solution: {d}", .{output.items[0]});
     for (output.items[1..]) |u| std.debug.print(",{d}", .{u});
     std.debug.print("\n", .{});
-    
+
     return 0;
 }
 
 pub fn task2(alloc: Allocator, input: *std.ArrayList([]const u8)) aoc.TaskErrors!i64 {
-
-    const program_length = (input.items[4].len-8)/4;
-    var required_output = try alloc.alloc(u8, program_length*2);
+    const program_length = (input.items[4].len - 8) / 4;
+    var required_output = try alloc.alloc(u8, program_length * 2);
     defer alloc.free(required_output);
     var program = try alloc.alloc(Line, program_length);
     defer alloc.free(program);
@@ -102,41 +100,41 @@ pub fn task2(alloc: Allocator, input: *std.ArrayList([]const u8)) aoc.TaskErrors
     const offset = 9;
     var index: u64 = 0;
     while (index < program_length) {
-        const instruction_number = input.items[4][offset+4*index] - 48;
-        const operand: u8 = input.items[4][offset+4*index+2] - 48;
+        const instruction_number = input.items[4][offset + 4 * index] - 48;
+        const operand: u8 = input.items[4][offset + 4 * index + 2] - 48;
 
-        program[index].instr = @enumFromInt(instruction_number);
+        program[index].instr = @fromBackingInt(@intCast(instruction_number));
         program[index].operand = operand;
-        required_output[2*index] = instruction_number;
-        required_output[2*index+1] = operand;
+        required_output[2 * index] = instruction_number;
+        required_output[2 * index + 1] = operand;
 
         index += 1;
     }
 
-    var output = std.ArrayList(u8).init(alloc);
-    defer output.deinit();
+    var output = try std.ArrayList(u8).initCapacity(alloc, required_output.len);
+    defer output.deinit(alloc);
 
-    const result = try findSolution(program, 0, 1, &output, required_output) orelse unreachable;
+    const result = try findSolution(alloc, program, 0, 1, &output, required_output) orelse unreachable;
 
     return @intCast(result);
 }
 
-fn findSolution(program: []Line, base_val: u64, output_size: usize, output: *std.ArrayList(u8), required_output: []u8) !?u64 {
+fn findSolution(alloc: Allocator, program: []Line, base_val: u64, output_size: usize, output: *std.ArrayList(u8), required_output: []u8) !?u64 {
     inner: for (0..8) |trial_offset| {
         output.clearRetainingCapacity();
         const trial_A = (base_val * 8) + trial_offset;
-        try execute(trial_A, 0, 0, program, output);
+        try execute(alloc, trial_A, 0, 0, program, output);
 
-        for (output.items, 0..) |item,i| {
-            if (item != required_output[required_output.len-output.items.len+i]) {
+        for (output.items, 0..) |item, i| {
+            if (item != required_output[required_output.len - output.items.len + i]) {
                 continue :inner;
             }
         }
 
         if (output_size == required_output.len)
             return trial_A;
-        
-        const next_res = try findSolution(program, trial_A, output_size+1, output, required_output);
+
+        const next_res = try findSolution(alloc, program, trial_A, output_size + 1, output, required_output);
         if (next_res != null) return next_res;
     }
     return null;

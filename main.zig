@@ -28,15 +28,15 @@ fn get_tasks(comptime year: u32, comptime day: u32) TaskPair {
             else => @compileError("Unknown day defined."),
         },
         2024 => switch (day) {
-            1  => @import("year_2024/day_01/task.zig"),
-            2  => @import("year_2024/day_02/task.zig"),
-            3  => @import("year_2024/day_03/task.zig"),
-            4  => @import("year_2024/day_04/task.zig"),
-            5  => @import("year_2024/day_05/task.zig"),
-            6  => @import("year_2024/day_06/task.zig"),
-            7  => @import("year_2024/day_07/task.zig"),
-            8  => @import("year_2024/day_08/task.zig"),
-            9  => @import("year_2024/day_09/task.zig"),
+            1 => @import("year_2024/day_01/task.zig"),
+            2 => @import("year_2024/day_02/task.zig"),
+            3 => @import("year_2024/day_03/task.zig"),
+            4 => @import("year_2024/day_04/task.zig"),
+            5 => @import("year_2024/day_05/task.zig"),
+            6 => @import("year_2024/day_06/task.zig"),
+            7 => @import("year_2024/day_07/task.zig"),
+            8 => @import("year_2024/day_08/task.zig"),
+            9 => @import("year_2024/day_09/task.zig"),
             10 => @import("year_2024/day_10/task.zig"),
             11 => @import("year_2024/day_11/task.zig"),
             12 => @import("year_2024/day_12/task.zig"),
@@ -51,43 +51,44 @@ fn get_tasks(comptime year: u32, comptime day: u32) TaskPair {
             21 => @import("year_2024/day_21/task.zig"),
             22 => @import("year_2024/day_22/task.zig"),
             23 => @import("year_2024/day_23/task.zig"),
-            else => @compileError("Unknown day defined.")
+            else => @compileError("Unknown day defined."),
         },
         2025 => switch (day) {
-            1  => @import("year_2025/day_01/task.zig"),
-            2  => @import("year_2025/day_02/task.zig"),
-            3  => @import("year_2025/day_03/task.zig"),
-            4  => @import("year_2025/day_04/task.zig"),
-            5  => @import("year_2025/day_05/task.zig"),
-            6  => @import("year_2025/day_06/task.zig"),
-            7  => @import("year_2025/day_07/task.zig"),
-            8  => @import("year_2025/day_08/task.zig"),
-            9  => @import("year_2025/day_09/task.zig"),
+            1 => @import("year_2025/day_01/task.zig"),
+            2 => @import("year_2025/day_02/task.zig"),
+            3 => @import("year_2025/day_03/task.zig"),
+            4 => @import("year_2025/day_04/task.zig"),
+            5 => @import("year_2025/day_05/task.zig"),
+            6 => @import("year_2025/day_06/task.zig"),
+            7 => @import("year_2025/day_07/task.zig"),
+            8 => @import("year_2025/day_08/task.zig"),
+            9 => @import("year_2025/day_09/task.zig"),
             10 => @import("year_2025/day_10/task.zig"),
             11 => @import("year_2025/day_11/task.zig"),
             12 => @import("year_2025/day_12/task.zig"),
-            else => @compileError("Unknown day defined.")
+            else => @compileError("Unknown day defined."),
         },
-        else => @compileError("Unknown year defined.")
+        else => @compileError("Unknown year defined."),
     };
 
     return .{ .a = file.task1, .b = file.task2 };
 }
 
-fn read_input(alloc: std.mem.Allocator, output: *std.ArrayList([]const u8), year: u32, day: u32, test_input: bool) !void {
+fn read_input(alloc: std.mem.Allocator, io: std.Io, output: *std.ArrayList([]const u8), year: u32, day: u32, test_input: bool) !void {
     const file = if (test_input) "test" else "data";
     const filename = try std.fmt.allocPrint(alloc, "year_{d}/day_{d:0>2}/{s}.txt", .{ year, day, file });
     defer alloc.free(filename);
-    const handle = try std.fs.cwd().openFile(filename, .{});
-    defer handle.close();
 
-    var buf: [1024*256]u8 = undefined; //TODO this might need to be bigger
-    var reader = std.fs.File.Reader.init(handle, &buf);
+    const f = try std.Io.Dir.openFile(std.Io.Dir.cwd(), io, filename, .{});
+    defer std.Io.File.close(f, io);
+
+    var buf: [1024 * 256]u8 = undefined; //TODO this might need to be bigger
+
+    var reader = std.Io.File.reader(f, io, &buf);
 
     var line_writer = std.Io.Writer.Allocating.init(alloc);
     defer line_writer.deinit();
 
-    
     while (reader.interface.streamDelimiter(&line_writer.writer, '\n')) |_| {
         const line = line_writer.written();
         try output.append(alloc, try std.fmt.allocPrint(alloc, "{s}", .{line}));
@@ -98,15 +99,17 @@ fn read_input(alloc: std.mem.Allocator, output: *std.ArrayList([]const u8), year
 
 const Options = struct { run_task1: bool = false, run_task2: bool = false, iterations: u32 = 1, test_input: bool = false };
 
-fn get_options(alloc: std.mem.Allocator) !Options {
-    var args = try std.process.argsWithAllocator(alloc);
-    defer args.deinit();
+fn get_options(args: std.process.Args) !Options {
+    var it = args.iterate();
+    defer it.deinit();
+
     var options: Options = .{};
 
     var count_option_on_next = false;
     var first_arg = true;
 
-    while (args.next()) |arg| {
+    _ = it.next(); //program path
+    while (it.next()) |arg| {
         if (first_arg) {
             first_arg = false;
             continue;
@@ -132,9 +135,9 @@ fn get_options(alloc: std.mem.Allocator) !Options {
 
 const RunResult = struct { value: i64, time: f32 };
 
-fn do_run(alloc: std.mem.Allocator, iterations: u64, func: Task, input: *std.ArrayList([]const u8)) !RunResult {
+fn do_run(alloc: std.mem.Allocator, io: std.Io, iterations: u64, func: Task, input: *std.ArrayList([]const u8)) !RunResult {
     var result: RunResult = .{ .value = 0, .time = 0.0 };
-    const start_time = std.time.microTimestamp();
+    const start_time = std.Io.Clock.now(.real, io);
     for (0..iterations) |i| {
         const res = try func(alloc, input);
         if (i == 0) {
@@ -144,41 +147,43 @@ fn do_run(alloc: std.mem.Allocator, iterations: u64, func: Task, input: *std.Arr
             return error.OptionError;
         }
     }
-    result.time = @floatFromInt(std.time.microTimestamp() - start_time);
+    const end_time = std.Io.Clock.now(.real, io);
+
+    result.time = @floatFromInt(std.Io.Timestamp.durationTo(start_time, end_time).toMicroseconds());
     result.time /= 1000;
     result.time /= @floatFromInt(iterations);
 
     return result;
 }
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
     const tasks = get_tasks(config.year, config.day);
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
-    defer _ = gpa.deinit();
+    var alloc = std.heap.DebugAllocator(.{}){};
+    defer _ = alloc.deinit();
 
-    const options = try get_options(gpa.allocator());
+    const options = try get_options(init.minimal.args);
 
-    var input = try std.ArrayList([]const u8).initCapacity(gpa.allocator(), 256);
-    defer input.deinit(gpa.allocator());
+    var input = try std.ArrayList([]const u8).initCapacity(alloc.allocator(), 256);
+    defer input.deinit(alloc.allocator());
 
-    try read_input(gpa.allocator(), &input, config.year, config.day, options.test_input);
+    try read_input(alloc.allocator(), init.io, &input, config.year, config.day, options.test_input);
     defer {
         for (input.items) |s| {
-            gpa.allocator().free(s);
+            alloc.allocator().free(s);
         }
     }
 
     const t1 = if (options.run_task1)
-        try do_run(gpa.allocator(), options.iterations, tasks.a, &input)
+        try do_run(alloc.allocator(), init.io, options.iterations, tasks.a, &input)
     else
         RunResult{ .value = 0, .time = 0.0 };
     const t2 = if (options.run_task2)
-        try do_run(gpa.allocator(), options.iterations, tasks.b, &input)
+        try do_run(alloc.allocator(), init.io, options.iterations, tasks.b, &input)
     else
         RunResult{ .value = 0, .time = 0.0 };
 
     var stdout_buf: [256]u8 = undefined;
-    var stdout_writer = std.fs.File.stdout().writer(&stdout_buf);
+    var stdout_writer = std.Io.File.stdout().writer(init.io, &stdout_buf);
     const stdout = &stdout_writer.interface;
     try stdout.print("Run {d} Day {d} {d} Iterations\n", .{ config.year, config.day, options.iterations });
     try stdout.print("1 {s} {d} {e}\n", .{ if (options.run_task1) "Enabled" else "Disabled", t1.value, t1.time });
