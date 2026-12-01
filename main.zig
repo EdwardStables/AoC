@@ -68,6 +68,10 @@ fn get_tasks(comptime year: u32, comptime day: u32) TaskPair {
             12 => @import("year_2025/day_12/task.zig"),
             else => @compileError("Unknown day defined."),
         },
+        2026 => switch (day) {
+            1 => @import("year_2026/day_01/task.zig"),
+            else => @compileError("Unknown day defined."),
+        },
         else => @compileError("Unknown year defined."),
     };
 
@@ -106,14 +110,10 @@ fn get_options(args: std.process.Args) !Options {
     var options: Options = .{};
 
     var count_option_on_next = false;
-    var first_arg = true;
 
     _ = it.next(); //program path
     while (it.next()) |arg| {
-        if (first_arg) {
-            first_arg = false;
-            continue;
-        } else if (count_option_on_next) {
+        if (count_option_on_next) {
             options.iterations = try std.fmt.parseInt(u32, arg, 10);
             count_option_on_next = false;
         } else if (std.mem.eql(u8, arg, "--t1")) {
