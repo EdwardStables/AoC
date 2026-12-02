@@ -134,13 +134,16 @@ fn get_options(args: std.process.Args) !Options {
     return options;
 }
 
-const RunResult = struct { value: i64, time: f32 };
+const RunResult = struct { value: i64, time: i96 };
 
 fn do_run(alloc: std.mem.Allocator, io: std.Io, iterations: u64, func: Task, input: *std.ArrayList([]const u8)) !RunResult {
-    var result: RunResult = .{ .value = 0, .time = 0.0 };
-    const start_time = std.Io.Clock.now(.real, io);
+    var result: RunResult = .{ .value = 0, .time = 0 };
     for (0..iterations) |i| {
+        const start_time = std.Io.Clock.now(.real, io);
         const res = try func(alloc, input);
+        const end_time = std.Io.Clock.now(.real, io);
+        result.time += std.Io.Timestamp.durationTo(start_time, end_time).toNanoseconds();
+
         if (i == 0) {
             result.value = res;
         } else if (res != result.value) {
@@ -148,11 +151,6 @@ fn do_run(alloc: std.mem.Allocator, io: std.Io, iterations: u64, func: Task, inp
             return error.OptionError;
         }
     }
-    const end_time = std.Io.Clock.now(.real, io);
-
-    result.time = @floatFromInt(std.Io.Timestamp.durationTo(start_time, end_time).toMicroseconds());
-    result.time /= 1000;
-    result.time /= @floatFromInt(iterations);
 
     return result;
 }
@@ -187,7 +185,7 @@ pub fn main(init: std.process.Init) !void {
     var stdout_writer = std.Io.File.stdout().writer(init.io, &stdout_buf);
     const stdout = &stdout_writer.interface;
     try stdout.print("Run {d} Day {d} {d} Iterations\n", .{ config.year, config.day, options.iterations });
-    try stdout.print("1 {s} {d} {e}\n", .{ if (options.run_task1) "Enabled" else "Disabled", t1.value, t1.time });
-    try stdout.print("2 {s} {d} {e}\n", .{ if (options.run_task2) "Enabled" else "Disabled", t2.value, t2.time });
+    try stdout.print("1 {s} {d} {d}\n", .{ if (options.run_task1) "Enabled" else "Disabled", t1.value, t1.time });
+    try stdout.print("2 {s} {d} {d}\n", .{ if (options.run_task2) "Enabled" else "Disabled", t2.value, t2.time });
     try stdout.flush();
 }

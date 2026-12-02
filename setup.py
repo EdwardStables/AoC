@@ -142,6 +142,8 @@ def run_day(day, year, count, zig, fname="data.txt"):
         a,b = get_run_funcs(day, year, count, fname=fname)
         a_res, a_time = a()
         b_res, b_time = b()
+        print(f"a: {a_time:07.3f}ms            {a_res}")
+        print(f"b: {b_time:07.3f}ms            {b_res}")
     else:
         cmd = f"zig-out/bin/aoc --t1 --t2 --number {count} {'--test' if fname != 'data.txt' else ''}"
         res = check_output(cmd, shell=True)
@@ -154,11 +156,32 @@ def run_day(day, year, count, zig, fname="data.txt"):
         t2_line = lines[2].split()
         a_res = int(t1_line[2])
         b_res = int(t2_line[2])
-        a_time = float(t1_line[3])
-        b_time = float(t2_line[3])
+        a_time = int(t1_line[3])
+        b_time = int(t2_line[3])
 
-    print(f"a: {a_time:07.3f}ms            {a_res}")
-    print(f"b: {b_time:07.3f}ms            {b_res}")
+        a_time = a_time / count
+        b_time = b_time / count
+
+        factor = 1
+        unit = "ns"
+        if a_time > 1000 or b_time > 1000:
+            a_time /= 1000
+            b_time /= 1000
+            unit = "μs"
+        if a_time > 1000 or b_time > 1000:
+            a_time /= 1000
+            b_time /= 1000
+            unit = "ms"
+        if a_time > 1000 or b_time > 1000:
+            a_time /= 1000
+            b_time /= 1000
+            unit = "s "
+
+
+        print(f"a: {a_time:07.3}{unit}            {a_res}")
+        print(f"b: {b_time:07.3}{unit}            {b_res}")
+
+
     if (count > 0):
         print(f"Average over {count} runs")
 
