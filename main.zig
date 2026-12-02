@@ -70,6 +70,7 @@ fn get_tasks(comptime year: u32, comptime day: u32) TaskPair {
         },
         2026 => switch (day) {
             1 => @import("year_2026/day_01/task.zig"),
+            2 => @import("year_2026/day_02/task.zig"),
             else => @compileError("Unknown day defined."),
         },
         else => @compileError("Unknown year defined."),
