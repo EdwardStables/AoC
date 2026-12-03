@@ -178,8 +178,8 @@ def run_day(day, year, count, zig, fname="data.txt"):
             unit = "s "
 
 
-        print(f"a: {a_time:07.3}{unit}            {a_res}")
-        print(f"b: {b_time:07.3}{unit}            {b_res}")
+        print(f"a: {a_time:07}{unit}            {a_res}")
+        print(f"b: {b_time:07}{unit}            {b_res}")
 
 
     if (count > 0):
