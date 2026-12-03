@@ -4,18 +4,19 @@ const Allocator = std.mem.Allocator;
 
 pub fn task1(_: Allocator, input: *std.ArrayList([]const u8)) aoc.TaskErrors!i64 {
     var match: i64 = 0; 
-    for (0..input.items.len) |start_y| {
-        for (0..input.items[0].len) |start_x| {
-            if (input.items[start_y][start_x] != '#') continue;
-            const y_space = input.items.len - start_y;
-            const x_space = input.items[0].len - start_x;
-            const max_square = if (y_space < x_space) y_space else x_space;
-            for (1..max_square) |s| {
-                if (input.items[start_y+s][start_x] != '#') continue;
-                if (input.items[start_y][start_x+s] != '#') continue;
-                if (input.items[start_y+s][start_x+s] != '#') continue;
-                match += 1;
-            }
+    var masks = std.mem.zeroes([141]u141);
+
+    for (input.items, 0..) |line, line_number| {
+        for (line, 0..) |c, i| {
+            if (c == '#') masks[line_number] |= @as(u141,1) << @as(u8,@intCast(i));
+        }
+    }
+
+    for (0..input.items.len) |l1| {
+        for ((l1+1)..input.items.len) |l2| {
+            const shared = masks[l1] & masks[l2];
+            const diff: u8 = @intCast(l2-l1);
+            match += @popCount((shared >> diff) & shared);
         }
     }
 
