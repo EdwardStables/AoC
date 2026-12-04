@@ -270,14 +270,17 @@ def main():
         if args.day == None:
             raise ArgumentError("Argument 'build' requires --day N argument")
         if args.build:
-            build_zig(args.day, args.year, args.opt)
+            build_pass = build_zig(args.day, args.year, args.opt)
+        else:
+            build_pass = True
 
-        if args.run:
-            run_day(args.day, args.year, args.count, args.run_zig, args.visualise)
-        elif args.test:
-            run_day(args.day, args.year, args.count, args.run_zig, args.visualise, fname="test.txt")
-        elif args.profile:
-            run_profile(args.day, args.year, args.part == 1, fname="test.txt")
+        if build_pass:
+            if args.run:
+                run_day(args.day, args.year, args.count, args.run_zig, args.visualise)
+            elif args.test:
+                run_day(args.day, args.year, args.count, args.run_zig, args.visualise, fname="test.txt")
+            elif args.profile:
+                run_profile(args.day, args.year, args.part == 1, fname="test.txt")
 
 if __name__ == "__main__":
     main()

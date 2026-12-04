@@ -3,7 +3,8 @@ const config = @import("config");
 const aoc = @import("aoc_util.zig");
 const vis = @import("aoc_vis.zig");
 
-const Task = fn (std.mem.Allocator, *std.ArrayList([]const u8), *vis.Vis) aoc.TaskErrors!i64;
+//const Task = fn (std.mem.Allocator, *std.ArrayList([]const u8), *vis.Vis) aoc.TaskErrors!i64;
+const Task = fn (std.mem.Allocator, *std.ArrayList([]const u8)) aoc.TaskErrors!i64;
 const TaskPair = struct {
     a: Task,
     b: Task,
