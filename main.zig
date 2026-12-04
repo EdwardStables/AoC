@@ -1,8 +1,9 @@
 const std = @import("std");
 const config = @import("config");
 const aoc = @import("aoc_util.zig");
+const vis = @import("aoc_vis.zig");
 
-const Task = fn (std.mem.Allocator, *std.ArrayList([]const u8)) aoc.TaskErrors!i64;
+const Task = fn (std.mem.Allocator, *std.ArrayList([]const u8), *vis.Vis) aoc.TaskErrors!i64;
 const TaskPair = struct {
     a: Task,
     b: Task,
@@ -103,7 +104,13 @@ fn read_input(alloc: std.mem.Allocator, io: std.Io, output: *std.ArrayList([]con
     } else |err| if (err != error.EndOfStream) return err;
 }
 
-const Options = struct { run_task1: bool = false, run_task2: bool = false, iterations: u32 = 1, test_input: bool = false };
+const Options = struct {
+    run_task1: bool = false,
+    run_task2: bool = false,
+    iterations: u32 = 1,
+    test_input: bool = false,
+    visualise: bool = false,
+};
 
 fn get_options(args: std.process.Args) !Options {
     var it = args.iterate();
@@ -126,6 +133,8 @@ fn get_options(args: std.process.Args) !Options {
             options.test_input = true;
         } else if (std.mem.eql(u8, arg, "--number")) {
             count_option_on_next = true;
+        } else if (std.mem.eql(u8, arg, "--visualise")) {
+            options.visualise = true;
         } else {
             std.log.err("Unknown argument {s}", .{arg});
             return error.OptionError;
@@ -137,12 +146,16 @@ fn get_options(args: std.process.Args) !Options {
 
 const RunResult = struct { value: i64, time: i96 };
 
-fn do_run(alloc: std.mem.Allocator, io: std.Io, iterations: u64, func: Task, input: *std.ArrayList([]const u8)) !RunResult {
+fn do_run(alloc: std.mem.Allocator, io: std.Io, iterations: u64, func: Task, input: *std.ArrayList([]const u8), visualise: bool) !RunResult {
+    var v = try vis.Vis.init(visualise, alloc);
+    defer v.deinit();
     var result: RunResult = .{ .value = 0, .time = 0 };
     for (0..iterations) |i| {
         const start_time = std.Io.Clock.now(.real, io);
+        //const res = try func(alloc, input, &v);
         const res = try func(alloc, input);
         const end_time = std.Io.Clock.now(.real, io);
+        v.enable = false; //guaruntee that only the first one saves events
         result.time += std.Io.Timestamp.durationTo(start_time, end_time).toNanoseconds();
 
         if (i == 0) {
@@ -152,6 +165,8 @@ fn do_run(alloc: std.mem.Allocator, io: std.Io, iterations: u64, func: Task, inp
             return error.OptionError;
         }
     }
+
+    if (visualise) v.print_events();
 
     return result;
 }
@@ -174,11 +189,12 @@ pub fn main(init: std.process.Init) !void {
     }
 
     const t1 = if (options.run_task1)
-        try do_run(alloc.allocator(), init.io, options.iterations, tasks.a, &input)
+        try do_run(alloc.allocator(), init.io, options.iterations, tasks.a, &input, options.visualise)
     else
         RunResult{ .value = 0, .time = 0.0 };
+
     const t2 = if (options.run_task2)
-        try do_run(alloc.allocator(), init.io, options.iterations, tasks.b, &input)
+        try do_run(alloc.allocator(), init.io, options.iterations, tasks.b, &input, options.visualise)
     else
         RunResult{ .value = 0, .time = 0.0 };
 

@@ -35,6 +35,7 @@ def get_args():
     parser.add_argument("--build", "-b", action="store_true", help="Build a zig solution, if present")
     parser.add_argument("--run-zig", "-z", action="store_true", help="Tell --run to use a zig solution, if built")
     parser.add_argument("--opt", "-o", action="store_true", help="Compile zig in fast release mode")
+    parser.add_argument("--visualise", "-v", action="store_true", help="Store events at runtime for visualisation")
 
     return parser.parse_args()
 
@@ -135,7 +136,7 @@ def get_run_funcs(day, year, count, fname="data.txt"):
     return [a, b]
 
 
-def run_day(day, year, count, zig, fname="data.txt"):
+def run_day(day, year, count, zig, visualise, fname="data.txt"):
     print(f"Year {year} Day {day} {'(test)' if fname != 'data.txt' else ''}")
 
     if not zig:
@@ -145,7 +146,9 @@ def run_day(day, year, count, zig, fname="data.txt"):
         print(f"a: {a_time:07.3f}ms            {a_res}")
         print(f"b: {b_time:07.3f}ms            {b_res}")
     else:
-        cmd = f"zig-out/bin/aoc --t1 --t2 --number {count} {'--test' if fname != 'data.txt' else ''}"
+        cmd = f"zig-out/bin/aoc --t1 --t2 --number {count}"
+        cmd += f"{'--test ' if fname != 'data.txt' else ' '}"
+        cmd += f"{'--visualise ' if visualise else ' '}"
         res = check_output(cmd, shell=True)
         lines = res.splitlines()
         assert len(lines) == 3, "Unexpected output size"
@@ -263,22 +266,18 @@ def main():
             raise ArgumentError("Argument 'fetch' requires --day N argument")
         data = get_data(args.day, args.year, get_session_id())
         create_template(args.day, args.year, data)
-    elif args.build:
+    else:
         if args.day == None:
             raise ArgumentError("Argument 'build' requires --day N argument")
-        build_zig(args.day, args.year, args.opt)
-    elif args.run:
-        if args.day == None:
-            raise ArgumentError("Argument 'run' requires --day N argument")
-        run_day(args.day, args.year, args.count, args.run_zig)
-    elif args.test:
-        if args.day == None:
-            raise ArgumentError("Argument 'run' requires --day N argument")
-        run_day(args.day, args.year, args.count, args.run_zig, fname="test.txt")
-    elif args.profile:
-        if args.day is None:
-            raise ArgumentError("Argument 'profile' requires --day N argument")
-        run_profile(args.day, args.year, args.part == 1, fname="test.txt")
+        if args.build:
+            build_zig(args.day, args.year, args.opt)
+
+        if args.run:
+            run_day(args.day, args.year, args.count, args.run_zig, args.visualise)
+        elif args.test:
+            run_day(args.day, args.year, args.count, args.run_zig, args.visualise, fname="test.txt")
+        elif args.profile:
+            run_profile(args.day, args.year, args.part == 1, fname="test.txt")
 
 if __name__ == "__main__":
     main()
