@@ -146,7 +146,7 @@ def run_day(day, year, count, zig, visualise, fname="data.txt"):
         print(f"a: {a_time:07.3f}ms            {a_res}")
         print(f"b: {b_time:07.3f}ms            {b_res}")
     else:
-        cmd = f"zig-out/bin/aoc --t1 --t2 --number {count}"
+        cmd = f"zig-out/bin/aoc --t1 --t2 --number {count} "
         cmd += f"{'--test ' if fname != 'data.txt' else ' '}"
         cmd += f"{'--visualise ' if visualise else ' '}"
         res = check_output(cmd, shell=True)
