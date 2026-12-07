@@ -10,3 +10,4 @@ hardware/
 output.txt
 .zig-cache
 zig-out
+venv

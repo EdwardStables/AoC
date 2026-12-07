@@ -212,11 +212,12 @@ pub fn dijkstra(alloc: Allocator, start: usize, size: usize, adjacency: []?u32) 
 }
 
 pub fn intParse(T: type, str: []const u8) T {
+    const sign = str[0] == '+' or str[0] == '-';
     var ret: T = 0;
-    for (str) |c| {
+    for (str[if(sign) 1 else 0..]) |c| {
         ret *= 10;
         ret += c - 48;
     }
 
-    return ret;
+    return if (str[0] == '-') -ret else ret;
 }
