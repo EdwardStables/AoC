@@ -69,11 +69,10 @@ const aoc = @import("../../aoc_util.zig");
 const Allocator = std.mem.Allocator;
 
 pub fn task1(io: *aoc.IO) aoc.TaskErrors!void {
-    return;
 }
 
 pub fn task2(io: *aoc.IO) aoc.TaskErrors!void {
-    return;
+    _ = io;
 }
 """
         with file_path.open('w') as f:
