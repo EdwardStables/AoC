@@ -16,7 +16,7 @@ const Rule = struct {
     y: ?i32 = null,
     rel1: ?[]const u8 = null,
     rel2: ?[]const u8 = null,
-    valid = true,
+    valid: bool = true,
 };
 
 fn split_coord(coord: []const u8) aoc.Vec2(i32) {
