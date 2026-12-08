@@ -43,9 +43,9 @@ fn barcode_len(code: [8]u8) u8 {
     return window_size;
 }
 
-pub fn task1(_: Allocator, input: *std.ArrayList([]const u8)) aoc.TaskErrors!i64 {
+pub fn task1(io: *aoc.IO) aoc.TaskErrors!void {
     var instrs: i64 = 0;
-    for (input.items) |line| {
+    for (io.input.items) |line| {
         var barcode: [8]u8 = undefined;
         for (0..8) |i| {
             if (i < line.len) {
@@ -58,13 +58,13 @@ pub fn task1(_: Allocator, input: *std.ArrayList([]const u8)) aoc.TaskErrors!i64
         //std.debug.print("{s} {d}\n", .{line, l});
         instrs += @intCast(l);
     }
-    return instrs;
+    io.write_output(i64, instrs);
 }
 
-pub fn task2(_: Allocator, input: *std.ArrayList([]const u8)) aoc.TaskErrors!i64 {
+pub fn task2(io: *aoc.IO) aoc.TaskErrors!void {
     var code: [4000*8]u8 = undefined;
     var length: u16 = 0;
-    for (input.items) |line| {
+    for (io.input.items) |line| {
         for (line) |char| {
             code[length] = char;
             length += 1;
@@ -94,7 +94,7 @@ pub fn task2(_: Allocator, input: *std.ArrayList([]const u8)) aoc.TaskErrors!i64
         window_size += 1;
     }
 
-    return window_size;
+    io.write_output(u16, window_size);
 }
 
 //slower but neater

@@ -22,7 +22,7 @@ const Rule = struct {
 fn split_coord(coord: []const u8) aoc.Vec2(i32) {
     for (0.., coord) |i, c| {
         if (c == ',') {
-            return .{.x=aoc.intParse(i32, coord[0..i]),.y=aoc.intParse(i32, coord[i+1..])};
+            return .{.x=aoc.intParseSigned(i32, coord[0..i]),.y=aoc.intParseSigned(i32, coord[i+1..])};
         }
     }
     unreachable;
@@ -76,20 +76,20 @@ fn evaluate(rules: std.StringHashMap(Rule), values: *std.StringHashMap(aoc.Vec2(
     return values.get(target) orelse unreachable;
 }
 
-pub fn task1(alloc: Allocator, input: *std.ArrayList([]const u8)) aoc.TaskErrors!i64 {
-    var rules = std.StringHashMap(Rule).init(alloc); defer rules.deinit();
-    var results = std.StringHashMap(aoc.Vec2(i32)).init(alloc); defer results.deinit();
+pub fn task1(io: *aoc.IO) aoc.TaskErrors!void {
+    var rules = std.StringHashMap(Rule).init(io.alloc); defer rules.deinit();
+    var results = std.StringHashMap(aoc.Vec2(i32)).init(io.alloc); defer results.deinit();
 
-    for (input.items) |line| {
+    for (io.input.items) |line| {
         const l = parse_line(line);
         try rules.put(l.name, l);
     }
 
     const target: []const u8 = "SHOVEL";
     const pos = try evaluate(rules, &results, target);
-    std.debug.print("{d},{d}\n", .{pos.x, pos.y});
-
-    return 0;
+    var mbuf: [100]u8 = undefined;
+    const str = try std.mem.print(&mbuf, "{d},{d}", .{pos.x, pos.y});
+    io.write_output_string(str);
 }
 
 fn parse_line_many(rules: *std.ArrayList(Rule), alloc: std.mem.Allocator, input: []const u8) !void {
@@ -137,7 +137,7 @@ fn evaluate_list(rules: std.ArrayList(Rule), values: *std.StringHashMap(?aoc.Vec
                     remaining += 1;
             }
         }
-        std.debug.print("{d}\n", .{remaining});
+        //std.debug.print("{d}\n", .{remaining});
 
 
         changed = false;
@@ -177,18 +177,18 @@ fn evaluate_list(rules: std.ArrayList(Rule), values: *std.StringHashMap(?aoc.Vec
     var it = values.keyIterator();
     while (it.next()) |v| {
         if (values.get(v.*)) |vo| {
-            if (vo == null)
-                std.debug.print("{s}\n", .{v.*});
+            if (vo == null){}
+                //std.debug.print("{s}\n", .{v.*});
         }
     }
 }
 
-pub fn task2(alloc: Allocator, input: *std.ArrayList([]const u8)) aoc.TaskErrors!i64 {
-    var rules = try std.ArrayList(Rule).initCapacity(alloc, input.items.len); defer rules.deinit(alloc);
-    var results = std.StringHashMap(?aoc.Vec2(i32)).init(alloc); defer results.deinit();
+pub fn task2(io: *aoc.IO) aoc.TaskErrors!void {
+    var rules = try std.ArrayList(Rule).initCapacity(io.alloc, io.input.items.len); defer rules.deinit(io.alloc);
+    var results = std.StringHashMap(?aoc.Vec2(i32)).init(io.alloc); defer results.deinit();
 
-    for (input.items) |line| {
-        try parse_line_many(&rules, alloc, line);
+    for (io.input.items) |line| {
+        try parse_line_many(&rules, io.alloc, line);
     }
 
     try evaluate_list(rules, &results);
@@ -196,12 +196,10 @@ pub fn task2(alloc: Allocator, input: *std.ArrayList([]const u8)) aoc.TaskErrors
     var it = results.keyIterator();
     while (it.next()) |v| {
         if (results.get(v.*)) |vo| {
-            if (vo != null)
-                std.debug.print("{s} {d},{d}\n", .{v.*, vo.?.x, vo.?.y});
+            if (vo != null){}
+                //std.debug.print("{s} {d},{d}\n", .{v.*, vo.?.x, vo.?.y});
         }
     }
 //    const pos = (results.get("X") orelse unreachable).?;
 //    std.debug.print("{d},{d}\n", .{pos.x, pos.y});
-
-    return 0;
 }

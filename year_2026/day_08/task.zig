@@ -23,26 +23,22 @@ fn char_at_index(i: u64, seed: []const u8) u8 {
     }
 }
 
-pub fn task1(_: Allocator, input: *std.ArrayList([]const u8)) aoc.TaskErrors!i64 {
-    const seed: []const u8 = input.items[0][6..];
-    const S = aoc.intParse(u16, input.items[1][16..]);
-    const L = aoc.intParse(u16, input.items[2][17..]);
+pub fn task1(io: *aoc.IO) aoc.TaskErrors!void {
+    const seed: []const u8 = io.input.items[0][6..];
+    const S = aoc.intParse(u16, io.input.items[1][16..]);
+    const L = aoc.intParse(u16, io.input.items[2][17..]);
     for (0..L) |l| {
-        std.debug.print("{c}", .{char_at_index(@intCast(S+l-1), seed)});
+        io.write_output_char(char_at_index(@intCast(S+l-1), seed));
     }
-    std.debug.print("\n", .{});
-    return 0;
 }
 
-pub fn task2(_: Allocator, input: *std.ArrayList([]const u8)) aoc.TaskErrors!i64 {
-    const seed: []const u8 = input.items[0][6..];
-    const S: u64 = aoc.intParse(u64, input.items[1][16..]) + 100000000000000;
-    const L: u64 = aoc.intParse(u64, input.items[2][17..]);
+pub fn task2(io: *aoc.IO) aoc.TaskErrors!void {
+    const seed: []const u8 = io.input.items[0][6..];
+    const S: u64 = aoc.intParse(u64, io.input.items[1][16..]) + 100000000000000;
+    const L: u64 = aoc.intParse(u64, io.input.items[2][17..]);
     for (0..L) |l| {
-        std.debug.print("{c}", .{char_at_index(@intCast(S+l-1), seed)});
+        io.write_output_char(char_at_index(@intCast(S+l-1), seed));
     }
-    std.debug.print("\n", .{});
-    return 0;
 }
 
 //SSSSS122333444455555666666777777788888888999999999000000000011111111111222222222222

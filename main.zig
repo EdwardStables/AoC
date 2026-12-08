@@ -4,7 +4,7 @@ const aoc = @import("aoc_util.zig");
 const vis = @import("aoc_vis.zig");
 
 //const Task = fn (std.mem.Allocator, *std.ArrayList([]const u8), *vis.Vis) aoc.TaskErrors!i64;
-const Task = fn (std.mem.Allocator, *std.ArrayList([]const u8)) aoc.TaskErrors!i64;
+const Task = fn (*aoc.IO) aoc.TaskErrors!void;
 const TaskPair = struct {
     a: Task,
     b: Task,
@@ -148,26 +148,61 @@ fn get_options(args: std.process.Args) !Options {
     return options;
 }
 
-const RunResult = struct { value: i64, time: i96 };
+const RunResult = struct {
+    int_value: ?i64 = null,
+    str_value: [100]u8 = undefined,
+    str_len: u8 = 0,
+    time: i96 = 0,
+
+    fn value_from_io(self: *RunResult, io: aoc.IO) void {
+        if (io.output) |i| {
+            self.int_value = i;
+        } else {
+            for (0..100) |i| {
+                self.str_value[i] = if (i < io.output_string_len) io.output_string[i] else 0;
+            }
+            self.str_len = io.output_string_len;
+        }
+    }
+
+    fn compare_value(self: RunResult, other: RunResult) bool {
+        if (self.int_value != null) {
+            return self.int_value.? == (other.int_value orelse return false);
+        }
+
+        for (0..100) |i| {
+            if (self.str_len != other.str_len) return false;
+            if (self.str_value[i] != other.str_value[i]) return false;
+            if (self.str_value[i] == 0) break;
+        }
+
+        return true;
+    }
+};
 
 fn do_run(alloc: std.mem.Allocator, io: std.Io, iterations: u64, func: Task, input: *std.ArrayList([]const u8), visualise: bool) !RunResult {
     var v = try vis.Vis.init(visualise, alloc);
     defer v.deinit();
-    var result: RunResult = .{ .value = 0, .time = 0 };
+    var result: RunResult = .{};
     for (0..iterations) |i| {
+        var aoc_io = aoc.IO.init(alloc, input);
         const start_time = std.Io.Clock.now(.real, io);
         //const res = try func(alloc, input, &v);
-        const res = try func(alloc, input);
+        try func(&aoc_io);
         const end_time = std.Io.Clock.now(.real, io);
         v.enable = false; //guaruntee that only the first one saves events
-        result.time += std.Io.Timestamp.durationTo(start_time, end_time).toNanoseconds();
-
+        var local_result: RunResult = .{};
+        local_result.time = std.Io.Timestamp.durationTo(start_time, end_time).toNanoseconds();
+        local_result.value_from_io(aoc_io);
+        
         if (i == 0) {
-            result.value = res;
-        } else if (res != result.value) {
-            std.log.err("Mismatch error on iteration {d}, value {d} while iteration 0 had result {d}", .{ i, res, result.value });
+            result = local_result;
+        } else if (!result.compare_value(local_result)) {
+            std.log.err("Mismatch error on iteration {d}", .{ i });
             return error.OptionError;
         }
+
+        result.time += local_result.time;
     }
 
     if (visualise) v.print_events();
@@ -195,18 +230,29 @@ pub fn main(init: std.process.Init) !void {
     const t1 = if (options.run_task1)
         try do_run(alloc.allocator(), init.io, options.iterations, tasks.a, &input, options.visualise)
     else
-        RunResult{ .value = 0, .time = 0.0 };
+        RunResult{};
 
     const t2 = if (options.run_task2)
         try do_run(alloc.allocator(), init.io, options.iterations, tasks.b, &input, options.visualise)
     else
-        RunResult{ .value = 0, .time = 0.0 };
+        RunResult{};
 
     var stdout_buf: [256]u8 = undefined;
     var stdout_writer = std.Io.File.stdout().writer(init.io, &stdout_buf);
     const stdout = &stdout_writer.interface;
     try stdout.print("Run {d} Day {d} {d} Iterations\n", .{ config.year, config.day, options.iterations });
-    try stdout.print("1 {s} {d} {d}\n", .{ if (options.run_task1) "Enabled" else "Disabled", t1.value, t1.time });
-    try stdout.print("2 {s} {d} {d}\n", .{ if (options.run_task2) "Enabled" else "Disabled", t2.value, t2.time });
+
+    if (t1.int_value) |iv| {
+        try stdout.print("1 {s} {d} {d}\n", .{ if (options.run_task1) "Enabled" else "Disabled", iv, t1.time });
+    } else {
+        try stdout.print("1 {s} {s} {d}\n", .{ if (options.run_task1) "Enabled" else "Disabled", if (t1.str_len > 0) t1.str_value[0..t1.str_len] else "-", t1.time });
+    }
+
+    if (t2.int_value) |iv| {
+        try stdout.print("2 {s} {d} {d}\n", .{ if (options.run_task2) "Enabled" else "Disabled", iv, t2.time });
+    } else {
+        try stdout.print("2 {s} {s} {d}\n", .{ if (options.run_task2) "Enabled" else "Disabled", if (t2.str_len > 0) t2.str_value[0..t2.str_len] else "-", t2.time });
+    }
+
     try stdout.flush();
 }

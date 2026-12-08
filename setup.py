@@ -68,12 +68,12 @@ def create_zig_template(file_path: Path, year, day):
 const aoc = @import("../../aoc_util.zig");
 const Allocator = std.mem.Allocator;
 
-pub fn task1(_: Allocator, input: *std.ArrayList([]const u8)) aoc.TaskErrors!i64 {
-    return 0;
+pub fn task1(io: *aoc.IO) aoc.TaskErrors!void {
+    return;
 }
 
-pub fn task2(_: Allocator, _: *std.ArrayList([]const u8)) aoc.TaskErrors!i64 {
-    return 0;
+pub fn task2(io: *aoc.IO) aoc.TaskErrors!void {
+    return;
 }
 """
         with file_path.open('w') as f:
@@ -150,6 +150,7 @@ def run_day(day, year, count, zig, visualise, fname="data.txt"):
         cmd += f"{'--test ' if fname != 'data.txt' else ' '}"
         cmd += f"{'--visualise ' if visualise else ' '}"
         res = check_output(cmd, shell=True)
+
         lines = res.splitlines()
         assert len(lines) == 3, "Unexpected output size"
         info_line = lines[0].split()
@@ -157,8 +158,14 @@ def run_day(day, year, count, zig, visualise, fname="data.txt"):
         assert int(info_line[3]) == day, "Incorrect day"
         t1_line = lines[1].split()
         t2_line = lines[2].split()
-        a_res = int(t1_line[2])
-        b_res = int(t2_line[2])
+        try:
+            a_res = int(t1_line[2])
+        except ValueError:
+            a_res = t1_line[2].decode()
+        try:
+            b_res = int(t2_line[2])
+        except ValueError:
+            b_res = t2_line[2].decode()
         a_time = int(t1_line[3])
         b_time = int(t2_line[3])
 

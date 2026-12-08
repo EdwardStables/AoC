@@ -32,6 +32,38 @@ pub const TaskErrors = error {
     ElementNotFound,
 };
 
+pub const IO = struct {
+    const Self = @This();
+    alloc: std.mem.Allocator,
+    input: *std.ArrayList([]const u8),
+    output: ?i64 = null,
+    output_string: [100]u8 = undefined,
+    output_string_len: u8 = 0,
+
+    pub fn init(alloc: std.mem.Allocator, input: *std.ArrayList([]const u8)) IO {
+        return .{
+            .alloc = alloc,
+            .input = input,
+        };
+    }
+
+    pub fn write_output(self: *Self, T: type, v: T) void {
+        self.output = @intCast(v);
+    }
+
+    pub fn write_output_char(self: *Self, c: u8) void {
+        std.debug.assert(self.output_string_len < self.output_string.len);
+        self.output_string[self.output_string_len] = c;
+        self.output_string_len += 1;
+    }
+
+    pub fn write_output_string(self: *Self, s: []u8) void {
+        std.debug.assert(s.len <= self.output_string.len);
+        std.mem.copyForwards(u8, &self.output_string, s);
+        self.output_string_len = @intCast(s.len);
+    }
+};
+
 //Ordering matters
 pub fn offsets(comptime T: type) [4]Vec2(T) {
     return .{
